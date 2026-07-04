@@ -1,0 +1,66 @@
+<div class="card">
+  <div class="row">
+    <div class="field">
+      <label>Project</label>
+      <select [(ngModel)]="projectUuid" name="projectUuid">
+        <option [ngValue]="null" disabled>-- select a project --</option>
+        @for (p of projects(); track p.project_uuid) {
+          <option [ngValue]="p.project_uuid">
+            {{ p.project_uuid }}{{ p.required_permission ? ' · ' + p.required_permission : '' }}
+          </option>
+        }
+      </select>
+    </div>
+    @if (isAdmin()) {
+      <div class="actions">
+        <button class="secondary" (click)="info()" [disabled]="!projectUuid">Collection info</button>
+        <button class="secondary" (click)="push()" [disabled]="!projectUuid">Push index</button>
+        <select [(ngModel)]="doReset" name="doReset" class="reset-select"><option [ngValue]="0">Keep</option><option [ngValue]="1">Reset</option></select>
+      </div>
+    }
+  </div>
+  @if (!projects().length) {
+    <div class="msg">No projects available. An administrator creates projects in the Projects section.</div>
+  }
+  @if (infoResult()) { <pre>{{ infoResult() }}</pre> }
+</div>
+
+<div class="card">
+  <h3>Semantic search</h3>
+  <label>Query</label>
+  <input [(ngModel)]="searchText" name="searchText" (keyup.enter)="search()" />
+  <div class="row mt-10">
+    <div class="col-120"><label>Limit</label><input type="number" [(ngModel)]="searchLimit" name="searchLimit" /></div>
+    <div class="actions"><button (click)="search()" [disabled]="busy()">Search</button></div>
+  </div>
+  @for (r of results(); track $index) {
+    <div class="card subcard">
+      <div class="muted">score: {{ r.score | number: '1.3-3' }} @if (r.source) { · {{ r.source }} }</div>
+      <div>{{ r.text }}</div>
+    </div>
+  }
+</div>
+
+<div class="card">
+  <h3>Ask (streaming)</h3>
+  <label>Question</label>
+  <textarea [(ngModel)]="chatText" name="chatText"></textarea>
+  <div class="row mt-10">
+    <div class="col-120"><label>Limit</label><input type="number" [(ngModel)]="chatLimit" name="chatLimit" /></div>
+    <div><label>Conversation ID (optional)</label><input [(ngModel)]="conversationId" name="conversationId" /></div>
+    <div class="actions">
+      <button (click)="askStream()" [disabled]="streaming()">{{ streaming() ? 'Streaming…' : 'Ask (stream)' }}</button>
+      <button class="secondary" (click)="ask()" [disabled]="busy()">Ask (once)</button>
+    </div>
+  </div>
+
+  @if (answer()) { <div class="card mt-12"><h3>Answer</h3><div>{{ answer() }}</div></div> }
+  @if (citations().length) {
+    <div class="card mt-12">
+      <h3>Citations</h3>
+      @for (c of citations(); track $index) { <pre>{{ stringify(c) }}</pre> }
+    </div>
+  }
+</div>
+
+@if (message()) { <div class="msg err">{{ message() }}</div> }

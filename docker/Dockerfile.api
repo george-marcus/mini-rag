@@ -1,0 +1,18 @@
+# Build + publish the API. Restores from nuget.org explicitly for deterministic container builds.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY MiniRag.slnx ./
+COPY src/ ./src/
+
+RUN dotnet restore src/MiniRag.Api/MiniRag.Api.csproj -s https://api.nuget.org/v3/index.json
+RUN dotnet publish src/MiniRag.Api/MiniRag.Api.csproj -c Release -o /app --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+COPY --from=build /app ./
+RUN mkdir -p /app/assets && chown -R app:app /app/assets
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+USER app
+ENTRYPOINT ["dotnet", "MiniRag.Api.dll"]

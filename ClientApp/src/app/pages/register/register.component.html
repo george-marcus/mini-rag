@@ -1,0 +1,18 @@
+<div class="container narrow">
+  <div class="card">
+    <h2>Create an account</h2>
+    <label>Username</label>
+    <input [(ngModel)]="username" name="username" autocomplete="username" />
+    <label>Password</label>
+    <input [(ngModel)]="password" name="password" type="password" autocomplete="new-password"
+           (keyup.enter)="submit()" />
+    <p class="muted">Minimum 8 characters.</p>
+
+    @if (error()) { <div class="msg err">{{ error() }}</div> }
+
+    <div class="btn-row mt-16">
+      <button (click)="submit()" [disabled]="loading()">{{ loading() ? 'Creating…' : 'Register' }}</button>
+      <span class="muted">Have an account? <a routerLink="/login">Sign in</a></span>
+    </div>
+  </div>
+</div>

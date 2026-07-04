@@ -1,0 +1,100 @@
+<div class="card">
+  <h2>Assets</h2>
+  <div class="row">
+    <div class="field">
+      <label>Project</label>
+      <select [(ngModel)]="projectUuid" name="projectUuid" (ngModelChange)="onProjectChange()">
+        <option [ngValue]="null" disabled>-- select a project --</option>
+        @for (p of projects(); track p.project_uuid) {
+          <option [ngValue]="p.project_uuid">
+            {{ p.project_uuid }}{{ p.required_permission ? ' · ' + p.required_permission : '' }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="actions">
+      <button class="secondary" (click)="loadProjects()">Refresh</button>
+    </div>
+  </div>
+  @if (!projects().length) {
+    <div class="msg">No projects available. Create one in the Projects section.</div>
+  }
+</div>
+
+@if (projectUuid !== null) {
+  <div class="card">
+    <h3>Upload asset</h3>
+    <input type="file" (change)="onFile($event)" />
+    <div class="row mt-10">
+      <div class="field-220">
+        <label>Required permission (optional)</label>
+        <select [(ngModel)]="uploadPermission" name="uploadPermission">
+          <option [ngValue]="''">(inherit from project)</option>
+          @for (perm of permissions(); track perm) {
+            <option [ngValue]="perm">{{ perm }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="btn-row mt-10">
+      <button (click)="upload()" [disabled]="!file || busy()">Upload</button>
+      <button class="secondary" (click)="uploadResumable()"
+        [disabled]="!file || tus.state() === 'uploading'">Upload (resumable)</button>
+    </div>
+    @if (tus.state() !== 'idle') {
+      <div class="mt-10">
+        @if (tus.progress(); as p) {
+          <progress [value]="p.percentage" max="100"></progress>
+          <span> {{ p.percentage }}%</span>
+        }
+        <div class="btn-row mt-8">
+          @if (tus.state() === 'uploading') {
+            <button class="secondary" (click)="tus.pauseUpload()">Pause</button>
+          }
+          @if (tus.state() === 'paused') {
+            <button class="secondary" (click)="tus.resumeUpload()">Resume</button>
+          }
+          @if (tus.state() === 'uploading' || tus.state() === 'paused') {
+            <button class="danger" (click)="tus.cancelUpload()">Cancel</button>
+          }
+        </div>
+        @if (tus.state() === 'error') { <div class="msg err">{{ tus.errorMessage() }}</div> }
+      </div>
+    }
+  </div>
+
+  <div class="card">
+    <h3>Assets in project</h3>
+    @if (!assets().length) {
+      <div class="msg">No assets uploaded yet.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Name</th><th>Size</th><th>Required permission</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (a of assets(); track a.asset_id) {
+            <tr>
+              <td>{{ a.asset_id }}</td>
+              <td>{{ a.asset_name }}</td>
+              <td>{{ a.asset_size }} bytes</td>
+              <td class="perm-cell">
+                <select [ngModel]="a.required_permission ?? ''" (ngModelChange)="setPermission(a, $event)" [name]="'perm-' + a.asset_id" [disabled]="busy()">
+                  <option [ngValue]="''">(inherit from project)</option>
+                  @for (perm of permissions(); track perm) {
+                    <option [ngValue]="perm">{{ perm }}</option>
+                  }
+                </select>
+              </td>
+              <td class="actions-cell">
+                <button class="danger" (click)="deleteAsset(a)" [disabled]="busy()">Delete</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+@if (message()) { <div class="msg" [class.ok]="ok()" [class.err]="!ok()">{{ message() }}</div> }

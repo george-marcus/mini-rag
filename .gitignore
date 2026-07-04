@@ -1,0 +1,19 @@
+## .NET build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+
+## Rider / VS
+.idea/
+.vs/
+
+## Local secrets & assets
+**/appsettings.*.local.json
+docker/.env
+.env
+src/MiniRag.Api/assets/
+src/MiniRag.Worker/assets/
+assets/
+docs/

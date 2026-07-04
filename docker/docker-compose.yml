@@ -1,0 +1,184 @@
+name: mini-rag-dotnet
+
+secrets:
+  postgres_password:
+    environment: POSTGRES_PASSWORD
+  rabbitmq_password:
+    environment: RABBITMQ_PASSWORD
+  redis_password:
+    environment: REDIS_PASSWORD
+  openai_api_key:
+    environment: OPENAI_API_KEY
+  admin_password:
+    environment: ADMIN_PASSWORD
+  jwt_key:
+    environment: JWT_KEY
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-minirag}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks:
+      default:
+        ipv4_address: 172.31.0.10
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER:-minirag_user}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-minirag_vhost}
+    secrets:
+      - rabbitmq_password
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        printf 'default_user = %s\ndefault_pass = %s\ndefault_vhost = %s\n' \
+          "$$RABBITMQ_USER" "$$(cat /run/secrets/rabbitmq_password)" "$$RABBITMQ_VHOST" \
+          > /etc/rabbitmq/rabbitmq.conf
+        exec docker-entrypoint.sh rabbitmq-server
+    ports:
+      - "5672:5672"
+      - "15672:15672"   
+    networks:
+      default:
+        ipv4_address: 172.31.0.12
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:8
+    command: ["sh", "-c", "exec redis-server --requirepass \"$(cat /run/secrets/redis_password)\""]
+    secrets:
+      - redis_password
+    ports:
+      - "6379:6379"
+    networks:
+      default:
+        ipv4_address: 172.31.0.11
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    extra_hosts:
+      - "postgres:172.31.0.10"
+      - "redis:172.31.0.11"
+      - "rabbitmq:172.31.0.12"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      # The bundled stack applies migrations on startup for convenience; in real deployments
+      # run the dedicated migrate step instead (see README) and leave this unset/false.
+      MiniRag__Database__ApplyMigrationsOnStartup: "true"
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      MiniRag__Database__Host: postgres
+      MiniRag__Database__Username: ${POSTGRES_USER:-postgres}
+      MiniRag__Database__MainDatabase: ${POSTGRES_DB:-minirag}
+      MiniRag__Tasks__BrokerHost: rabbitmq
+      MiniRag__Tasks__BrokerUser: ${RABBITMQ_USER:-minirag_user}
+      MiniRag__Tasks__BrokerVHost: ${RABBITMQ_VHOST:-minirag_vhost}
+      MiniRag__Tasks__RedisHost: redis
+      MiniRag__Storage__AssetsRootPath: /app/assets
+    secrets:
+      - source: postgres_password
+        target: MiniRag__Database__Password
+      - source: rabbitmq_password
+        target: MiniRag__Tasks__BrokerPassword
+      - source: redis_password
+        target: MiniRag__Tasks__RedisPassword
+      - source: openai_api_key
+        target: MiniRag__Llm__OpenAiApiKey
+      - source: admin_password
+        target: Admin__Password
+      - source: jwt_key
+        target: MiniRag__Jwt__Key
+    volumes:
+      - assets:/app/assets
+    ports:
+      - "8000:8080"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1g
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.worker
+    extra_hosts:
+      - "postgres:172.31.0.10"
+      - "redis:172.31.0.11"
+      - "rabbitmq:172.31.0.12"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      api:
+        condition: service_started
+    environment:
+      MiniRag__Database__Host: postgres
+      MiniRag__Database__Username: ${POSTGRES_USER:-postgres}
+      MiniRag__Database__MainDatabase: ${POSTGRES_DB:-minirag}
+      MiniRag__Tasks__BrokerHost: rabbitmq
+      MiniRag__Tasks__BrokerUser: ${RABBITMQ_USER:-minirag_user}
+      MiniRag__Tasks__BrokerVHost: ${RABBITMQ_VHOST:-minirag_vhost}
+      MiniRag__Tasks__RedisHost: redis
+      MiniRag__Storage__AssetsRootPath: /app/assets
+    secrets:
+      - source: postgres_password
+        target: MiniRag__Database__Password
+      - source: rabbitmq_password
+        target: MiniRag__Tasks__BrokerPassword
+      - source: redis_password
+        target: MiniRag__Tasks__RedisPassword
+      - source: openai_api_key
+        target: MiniRag__Llm__OpenAiApiKey
+    volumes:
+      - assets:/app/assets
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2g
+    restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
+
+volumes:
+  pgdata:
+  assets:

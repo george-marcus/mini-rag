@@ -1,0 +1,8 @@
+/* component-specific styles; shared utilities live in src/styles.css */
+.perm-cell {
+  min-width: 220px;
+}
+
+.actions-cell {
+  text-align: right;
+}

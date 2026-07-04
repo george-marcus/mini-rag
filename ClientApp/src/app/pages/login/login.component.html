@@ -1,0 +1,17 @@
+<div class="container narrow">
+  <div class="card">
+    <h2>Sign in to Mini-RAG</h2>
+    <label>Username</label>
+    <input [(ngModel)]="username" name="username" autocomplete="username" />
+    <label>Password</label>
+    <input [(ngModel)]="password" name="password" type="password" autocomplete="current-password"
+           (keyup.enter)="submit()" />
+
+    @if (error()) { <div class="msg err">{{ error() }}</div> }
+
+    <div class="btn-row mt-16">
+      <button (click)="submit()" [disabled]="loading()">{{ loading() ? 'Signing in…' : 'Sign in' }}</button>
+      <span class="muted">No account? <a routerLink="/register">Register</a></span>
+    </div>
+  </div>
+</div>

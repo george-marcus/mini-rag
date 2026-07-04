@@ -1,0 +1,52 @@
+<div class="card">
+  <h2>Projects</h2>
+  <p class="muted">Projects are created and managed by administrators. Users work within the projects they can access.</p>
+  <div class="row">
+    <div class="field-220">
+      <label>Required permission (optional)</label>
+      <select [(ngModel)]="newPermission" name="newPermission">
+        <option [ngValue]="''">(none — owner/admin only)</option>
+        @for (perm of permissions(); track perm) {
+          <option [ngValue]="perm">{{ perm }}</option>
+        }
+      </select>
+    </div>
+    <div class="actions">
+      <button (click)="create()" [disabled]="busy()">Create project</button>
+      <button class="secondary" (click)="load()">Refresh</button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Existing projects</h3>
+  @if (!projects().length) {
+    <div class="msg">No projects yet. Create one above.</div>
+  }
+  @for (p of projects(); track p.project_uuid) {
+    <div class="card subcard">
+      <div class="row">
+        <div class="field-320">
+          <div><strong>{{ p.project_uuid }}</strong></div>
+          <div class="muted">owner: {{ p.owner_user_id || '—' }} · created {{ p.created_at }}</div>
+        </div>
+        <div class="actions-center">
+          <button class="danger" (click)="remove(p)" [disabled]="busy()">Delete</button>
+        </div>
+      </div>
+      <div class="row mt-8">
+        <div class="field-220">
+          <label>Required permission (blank = clear)</label>
+          <select [ngModel]="p.required_permission ?? ''" (ngModelChange)="setPermission(p, $event)" [name]="'perm-' + p.project_uuid">
+            <option [ngValue]="''">(none — owner/admin only)</option>
+            @for (perm of permissions(); track perm) {
+              <option [ngValue]="perm">{{ perm }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+@if (message()) { <div class="msg" [class.ok]="ok()" [class.err]="!ok()">{{ message() }}</div> }

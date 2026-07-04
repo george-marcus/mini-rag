@@ -1,0 +1,109 @@
+<div class="card">
+  <h2>Roles &amp; permissions</h2>
+  <div class="btn-row">
+    <button class="secondary" (click)="loadAll()">Refresh</button>
+    <span class="muted">{{ roles().length }} role(s) · {{ permissions().length }} permission(s) · {{ users().length }} user(s)</span>
+  </div>
+  <div class="row mt-10">
+    <div>@for (r of roles(); track r) { <span class="badge">{{ r }}</span> }</div>
+  </div>
+  <div class="row mt-6">
+    <div>@for (p of permissions(); track p) { <span class="badge">{{ p }}</span> }</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Create role</h3>
+  <div class="row">
+    <div><label>Role name</label><input [(ngModel)]="newRole" name="newRole" placeholder="e.g. Editor" /></div>
+    <div class="actions"><button (click)="createRole()" [disabled]="busy() || !newRole.trim()">Create</button></div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Role permissions</h3>
+  <div class="row">
+    <div>
+      <label>Role</label>
+      <select [(ngModel)]="selectedRole" name="selectedRole" (ngModelChange)="onRoleChange()">
+        <option [ngValue]="null" disabled>-- select a role --</option>
+        @for (r of roles(); track r) { <option [ngValue]="r">{{ r }}</option> }
+      </select>
+    </div>
+  </div>
+
+  @if (selectedRole !== null) {
+    <div class="mt-10">
+      <label>Current permissions</label>
+      @if (rolePerms().length) {
+        <div>
+          @for (p of rolePerms(); track p) {
+            <span class="badge">{{ p }}
+              <a href="javascript:void(0)" (click)="removePermission(p)" title="Remove">✕</a>
+            </span>
+          }
+        </div>
+      } @else {
+        <div class="muted">No permissions assigned.</div>
+      }
+    </div>
+
+    <div class="row mt-10">
+      <div>
+        <label>Add permission</label>
+        <select [(ngModel)]="newPermission" name="newPermission">
+          <option [ngValue]="null" disabled>-- select a permission --</option>
+          @for (p of assignablePermissions(); track p) { <option [ngValue]="p">{{ p }}</option> }
+        </select>
+      </div>
+      <div class="actions">
+        <button (click)="addPermission()" [disabled]="busy() || newPermission === null">Add</button>
+      </div>
+    </div>
+  }
+</div>
+
+<div class="card">
+  <h3>User roles</h3>
+  <div class="row">
+    <div>
+      <label>User</label>
+      <select [(ngModel)]="selectedUserId" name="selectedUserId">
+        <option [ngValue]="null" disabled>-- select a user --</option>
+        @for (u of users(); track u.user_id) { <option [ngValue]="u.user_id">{{ u.username }}</option> }
+      </select>
+    </div>
+  </div>
+
+  @if (currentUser(); as u) {
+    <div class="mt-10">
+      <label>Current roles</label>
+      @if (u.roles.length) {
+        <div>
+          @for (r of u.roles; track r) {
+            <span class="badge">{{ r }}
+              <a href="javascript:void(0)" (click)="unassignRole(r)" title="Unassign">✕</a>
+            </span>
+          }
+        </div>
+      } @else {
+        <div class="muted">No roles assigned.</div>
+      }
+    </div>
+
+    <div class="row mt-10">
+      <div>
+        <label>Assign role</label>
+        <select [(ngModel)]="newUserRole" name="newUserRole">
+          <option [ngValue]="null" disabled>-- select a role --</option>
+          @for (r of assignableRoles(u); track r) { <option [ngValue]="r">{{ r }}</option> }
+        </select>
+      </div>
+      <div class="actions">
+        <button (click)="assignRole()" [disabled]="busy() || newUserRole === null">Assign</button>
+      </div>
+    </div>
+  }
+</div>
+
+@if (message()) { <div class="msg" [class.ok]="ok()" [class.err]="!ok()">{{ message() }}</div> }

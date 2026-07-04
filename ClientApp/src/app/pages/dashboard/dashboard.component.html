@@ -1,0 +1,22 @@
+<div class="nav">
+  <strong>Mini-RAG</strong>
+  <a routerLink="/dashboard/search" routerLinkActive="active">Search & Answer</a>
+  @if (isAdmin()) {
+    <div class="dropdown">
+      <span class="trigger">Admin ▾</span>
+      <div class="dropdown-menu">
+        <a routerLink="/dashboard/admin/projects" routerLinkActive="active">Projects</a>
+        <a routerLink="/dashboard/admin/assets" routerLinkActive="active">Assets</a>
+        <a routerLink="/dashboard/admin/chunks" routerLinkActive="active">Chunks</a>
+        <a routerLink="/dashboard/admin/processing" routerLinkActive="active">Processing</a>
+        <a routerLink="/dashboard/admin/permissions" routerLinkActive="active">Permissions</a>
+      </div>
+    </div>
+  }
+  <span class="spacer"></span>
+  <span class="muted">{{ user()?.username }}</span>
+  <button class="secondary" (click)="logout()">Logout</button>
+</div>
+<div class="container">
+  <router-outlet />
+</div>

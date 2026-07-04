@@ -1,0 +1,4 @@
+/* component-specific styles; shared utilities live in src/styles.css */
+.reset-select {
+  width: 90px;
+}

@@ -1,0 +1,79 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+
+env:
+  buildConfiguration: 'Release'
+  dotnetVersion: '10.0.x'
+
+jobs:
+  build-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.dotnetVersion }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore MiniRag.slnx
+
+      - name: Build
+        run: dotnet build MiniRag.slnx -c $buildConfiguration --no-restore
+
+      - name: Test
+        run: >
+          dotnet test MiniRag.slnx
+          -c $buildConfiguration --no-build
+          --logger trx
+          --results-directory ${{ runner.temp }}/test-results
+          --collect:"XPlat Code Coverage"
+
+      - name: Publish test results
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results
+          path: |
+            ${{ runner.temp }}/test-results/**/*.trx
+            ${{ runner.temp }}/test-results/**/coverage.cobertura.xml
+          if-no-files-found: ignore
+
+  deploy:
+    name: Deploy (docker compose, build on host)
+    needs: build-test
+    if: ${{ github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: [self-hosted, minirag-prod]
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: docker compose up --build
+        run: docker compose -f docker/docker-compose.yml up -d --build
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}

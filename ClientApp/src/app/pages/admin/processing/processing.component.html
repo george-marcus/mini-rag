@@ -1,0 +1,51 @@
+<div class="card">
+  <h2>Processing</h2>
+  <div class="row">
+    <div class="field">
+      <label>Project</label>
+      <select [(ngModel)]="projectUuid" name="projectUuid" (ngModelChange)="onProjectChange()">
+        <option [ngValue]="null" disabled>-- select a project --</option>
+        @for (p of projects(); track p.project_uuid) {
+          <option [ngValue]="p.project_uuid">
+            {{ p.project_uuid }}{{ p.required_permission ? ' · ' + p.required_permission : '' }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="actions">
+      <button class="secondary" (click)="loadProjects()">Refresh</button>
+    </div>
+  </div>
+  @if (!projects().length) {
+    <div class="msg">No projects available. Create one in the Projects section.</div>
+  }
+</div>
+
+@if (projectUuid !== null) {
+  <div class="card">
+    <h3>Process</h3>
+    <div class="row">
+      <div class="field-220">
+        <label>File</label>
+        <select [(ngModel)]="selectedAsset" name="selectedAsset">
+          <option [ngValue]="null">All files in project</option>
+          @for (a of assets(); track a.asset_id) {
+            <option [ngValue]="a">{{ a.asset_name }} ({{ a.asset_size }} bytes)</option>
+          }
+        </select>
+      </div>
+      <div class="col-120"><label>Chunk size</label><input type="number" [(ngModel)]="chunkSize" name="chunkSize" /></div>
+      <div class="col-120"><label>Overlap</label><input type="number" [(ngModel)]="overlapSize" name="overlapSize" /></div>
+      <div class="col-90"><label>Reset</label>
+        <select [(ngModel)]="doReset" name="doReset"><option [ngValue]="0">No</option><option [ngValue]="1">Yes</option></select>
+      </div>
+    </div>
+    <div class="btn-row mt-12">
+      <button (click)="process()" [disabled]="busy()">Process</button>
+      <button class="secondary" (click)="processAndPush()" [disabled]="busy()">Process &amp; Push</button>
+    </div>
+  </div>
+}
+
+@if (message()) { <div class="msg" [class.ok]="ok()" [class.err]="!ok()">{{ message() }}</div> }
+@if (result()) { <div class="card"><h3>Response</h3><pre>{{ result() }}</pre></div> }

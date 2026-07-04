@@ -1,0 +1,19 @@
+# Keep the Docker build context small & deterministic (the Dockerfiles restore from nuget.org
+# and build from source, so local build artifacts must not leak into the image).
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+.git/
+.gitignore
+**/*.user
+
+# Local secrets & runtime data
+**/appsettings.*.local.json
+docker/.env
+.env
+**/assets/
+
+# CI / docs
+azure-pipelines.yml
+README.md

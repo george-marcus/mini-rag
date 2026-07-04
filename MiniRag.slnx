@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MiniRag.Api/MiniRag.Api.csproj" />
+    <Project Path="src/MiniRag.Core/MiniRag.Core.csproj" />
+    <Project Path="src/MiniRag.Infrastructure/MiniRag.Infrastructure.csproj" />
+    <Project Path="src/MiniRag.Worker/MiniRag.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MiniRag.Tests/MiniRag.Tests.csproj" />
+  </Folder>
+</Solution>
